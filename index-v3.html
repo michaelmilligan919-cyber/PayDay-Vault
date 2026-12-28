@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payday Vault — Real Paycheck Budget & AI Coach</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1120'/%3E%3Cpath d='M50 10 L82 22 V48 C82 70 68 85 50 92 C32 85 18 70 18 48 V22 Z' fill='%230b1120' stroke='%2338bdf8' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M50 17 L76 27 V48 C76 66 64 78 50 84 C36 78 24 66 24 48 V27 Z' fill='none' stroke='%2334d399' stroke-width='2.5' stroke-linejoin='round'/%3E%3Ccircle cx='50' cy='50' r='20' fill='%230b1120' stroke='%2338bdf8' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='16' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Ctext x='50' y='59' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='26' fill='%2334d399'%3E%24%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #19243d;
+      --border: #243354;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --mint: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
+    .container { max-width: 520px; margin: 0 auto; padding: 16px; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo { width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; overflow: hidden; background: #0b1120; border: 1px solid rgba(56, 189, 248, 0.25); }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+    .pill { background: rgba(52, 211, 153, 0.14); color: var(--mint); border: 1px solid rgba(52, 211, 153, 0.35); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .hero { background: linear-gradient(145deg, #131c31, #0f213d); border-color: rgba(56, 189, 248, 0.35); }
+    .hero-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .hero-value { font-size: 38px; font-weight: 800; color: var(--mint); margin: 4px 0 8px; }
+    .hero-value.neg { color: var(--red); }
+    .hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+    /* Behind on Rent Card */
+    .catchup-card { background: linear-gradient(145deg, #1a1625, #171e31); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .catchup-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .catchup-title { font-size: 15px; font-weight: 700; color: var(--amber); display: flex; align-items: center; gap: 6px; }
+    .toggle-btn {
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .toggle-btn.active { background: rgba(251, 191, 36, 0.16); color: var(--amber); border-color: rgba(251, 191, 36, 0.5); }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .input-group input, .input-group select {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 10px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    }
+    .progress-wrap { background: var(--bg); border-radius: 999px; height: 10px; overflow: hidden; margin: 8px 0; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--mint)); transition: width 0.25s ease; }
+    .catchup-summary { font-size: 13px; line-height: 1.45; color: #e2e8f0; background: rgba(11,17,32,0.55); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); }
+    .catchup-summary strong { color: var(--mint); }
+    .catchup-summary .warn { color: var(--red); }
+
+    /* One-Tap Habit Spending / Reality Check Button & Drawer */
+    .habit-trigger-btn {
+      width: 100%; background: linear-gradient(135deg, #2a1820, #1f1930);
+      border: 1px solid rgba(248, 113, 113, 0.55); color: #fecaca;
+      padding: 13px 16px; border-radius: 14px; font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+      margin-bottom: 14px; transition: transform 0.1s ease, border-color 0.2s ease;
+    }
+    .habit-trigger-btn:active { transform: scale(0.99); }
+    .habit-trigger-btn span.sub { font-size: 11px; font-weight: 500; color: #fca5a5; display: block; margin-top: 2px; text-align: left; }
+    .habit-drawer {
+      background: linear-gradient(145deg, #1b1526, #131c31);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px; display: none;
+    }
+    .habit-drawer.open { display: block; }
+    .habit-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+    .habit-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg); border: 1px solid var(--border); padding: 9px 10px; border-radius: 10px;
+    }
+    .habit-item label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; flex: 1; }
+    .habit-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--red); cursor: pointer; }
+    .habit-item input[type="number"] {
+      width: 78px; background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 7px; border-radius: 8px; font-size: 13px; font-weight: 700; text-align: right;
+    }
+    .reality-box {
+      background: rgba(11, 17, 32, 0.78); border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 12px; padding: 12px; margin-top: 12px;
+    }
+    .reality-title { font-size: 13px; font-weight: 700; color: var(--red); margin-bottom: 6px; }
+    .reality-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .rm-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+    .rm-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .rm-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+    .rm-val.red { color: var(--red); }
+    .rm-val.mint { color: var(--mint); }
+    .rm-val.amber { color: var(--amber); }
+    .instead-list { font-size: 12px; color: #e2e8f0; line-height: 1.5; padding-left: 16px; }
+    .instead-list li strong { color: var(--mint); }
+
+    .section-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .bar-track { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); margin-bottom: 10px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    .cat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
+    .cat-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; cursor: pointer; background: var(--card-2); }
+    .cat-name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+    .cat-total { font-size: 14px; font-weight: 700; color: var(--blue); }
+    .cat-body { padding: 12px 14px; display: none; }
+    .cat-card.open .cat-body { display: block; }
+    .slider-row { margin-bottom: 12px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .slider-top span:last-child { font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--blue); height: 6px; cursor: pointer; }
+
+    /* Tabs */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 4px; z-index: 20;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 10px; border-radius: 10px;
+    }
+    .nav-btn.active { color: var(--blue); background: rgba(56, 189, 248, 0.12); }
+
+    /* AI Coach */
+    .chat-box { display: flex; flex-direction: column; gap: 10px; min-height: 220px; max-height: 360px; overflow-y: auto; padding-bottom: 8px; }
+    .msg { max-width: 88%; padding: 10px 12px; border-radius: 14px; font-size: 13px; line-height: 1.45; }
+    .msg.coach { background: var(--card-2); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg.user { background: #0369a1; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .chip { background: var(--card-2); border: 1px solid var(--border); color: var(--blue); padding: 6px 10px; border-radius: 999px; font-size: 11px; cursor: pointer; }
+    .chat-form { display: flex; gap: 8px; }
+    .chat-form input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 12px; font-size: 13px; }
+    .chat-form button { background: var(--blue); color: #0b1120; border: none; font-weight: 700; padding: 0 14px; border-radius: 12px; cursor: pointer; }
+
+    .tip-item { padding: 12px; border-left: 3px solid var(--mint); background: var(--card-2); border-radius: 8px; margin-bottom: 10px; font-size: 13px; line-height: 1.45; }
+    .tip-item strong { color: var(--text); display: block; margin-bottom: 3px; }
+    .muted { color: var(--muted); font-size: 12px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-logo" aria-label="Payday Vault logo">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+            <rect width="100" height="100" fill="#0b1120"/>
+            <path d="M50 8 L84 21 V48 C84 71 69 86 50 93 C31 86 16 71 16 48 V21 Z"
+                  fill="#0b1120" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M50 15 L77 25.5 V48 C77 67 65 79.5 50 85.5 C35 79.5 23 67 23 48 V25.5 Z"
+                  fill="none" stroke="#34d399" stroke-width="2.2" stroke-linejoin="round"/>
+            <line x1="50" y1="15" x2="50" y2="27" stroke="#38bdf8" stroke-width="2.2"/>
+            <line x1="50" y1="73" x2="50" y2="85.5" stroke="#38bdf8" stroke-width="2.2"/>
+            <circle cx="50" cy="50" r="22" fill="#0b1120" stroke="#38bdf8" stroke-width="2.8"/>
+            <circle cx="50" cy="50" r="18" fill="none" stroke="#ffffff" stroke-width="2"/>
+            <g stroke-linecap="round">
+              <line x1="50" y1="33" x2="50" y2="36.5" stroke="#34d399" stroke-width="1.8"/>
+              <line x1="50" y1="63.5" x2="50" y2="67" stroke="#34d399" stroke-width="1.8"/>
+              <line x1="33" y1="50" x2="36.5" y2="50" stroke="#38bdf8" stroke-width="1.8"/>
+              <line x1="63.5" y1="50" x2="67" y2="50" stroke="#38bdf8" stroke-width="1.8"/>
+              <line x1="38" y1="38" x2="40.5" y2="40.5" stroke="#38bdf8" stroke-width="1.5"/>
+              <line x1="62" y1="38" x2="59.5" y2="40.5" stroke="#34d399" stroke-width="1.5"/>
+              <line x1="38" y1="62" x2="40.5" y2="59.5" stroke="#34d399" stroke-width="1.5"/>
+              <line x1="62" y1="62" x2="59.5" y2="59.5" stroke="#38bdf8" stroke-width="1.5"/>
+            </g>
+            <text x="50" y="59.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-weight="800" font-size="27" fill="#34d399">$</text>
+          </svg>
+        </div>
+        <div>
+          <h1>Payday Vault</h1>
+          <span>Real Paycheck Survival &amp; AI Coach</span>
+        </div>
+      </div>
+      <div class="pill">No Bank Link</div>
+    </header>
+
+    <!-- BUDGET TAB -->
+    <section id="tab-budget" class="tab-panel active">
+      <div class="card hero">
+        <div class="hero-label">Left over for catch-up / buffer</div>
+        <div id="hero-leftover" class="hero-value">$727</div>
+        <div class="hero-stats">
+          <div>
+            <div class="stat-label">Monthly expenses</div>
+            <div id="stat-expenses" class="stat-val">$1,690</div>
+          </div>
+          <div>
+            <div class="stat-label">Keep rate</div>
+            <div id="stat-keeprate" class="stat-val" style="color: var(--blue);">30.1%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Behind on Rent! / Getting Caught Up -->
+      <div class="card catchup-card" id="catchup-section">
+        <div class="catchup-head">
+          <div class="catchup-title">Behind on Rent! / Getting Caught Up</div>
+          <button id="catchup-toggle" class="toggle-btn active" type="button">Active</button>
+        </div>
+        <div id="catchup-body">
+          <div class="input-grid">
+            <div class="input-group">
+              <label for="past-due-input">Past-due rent owed ($)</label>
+              <input id="past-due-input" type="number" min="0" step="25" value="965" />
+            </div>
+            <div class="input-group">
+              <label for="paid-so-far-input">Paid so far ($)</label>
+              <input id="paid-so-far-input" type="number" min="0" step="25" value="0" />
+            </div>
+          </div>
+          <div class="slider-row" style="margin-bottom: 10px;">
+            <div class="slider-top">
+              <span>Extra per weekly paycheck toward rent</span>
+              <span id="weekly-extra-val" style="color: var(--amber);">$100/wk</span>
+            </div>
+            <input id="weekly-extra-slider" type="range" min="0" max="300" step="5" value="100" />
+          </div>
+          <div class="progress-wrap">
+            <div id="catchup-bar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div id="catchup-summary" class="catchup-summary"></div>
+        </div>
+      </div>
+
+      <!-- ONE-TAP HABIT SPENDING / REALITY CHECK BUTTON -->
+      <button id="habit-open-btn" class="habit-trigger-btn" type="button">
+        <div>
+          🚨 Habit Spending &amp; Temptation Check
+          <span class="sub" id="habit-btn-sub">Tap to log a habit leak or test a gambling / late-night spend</span>
+        </div>
+        <span id="habit-chevron" style="font-size: 16px;">▼</span>
+      </button>
+
+      <!-- EXPANDABLE HABIT DRAWER -->
+      <div id="habit-drawer" class="habit-drawer">
+        <div class="section-title" style="margin-bottom: 4px;">
+          <span style="color: #fca5a5;">Be Honest — Where Does It Leak?</span>
+          <span class="muted" id="habit-total-badge">$0/mo</span>
+        </div>
+        <p class="muted" style="margin-bottom: 8px;">Check off your real monthly habits. Every dollar checked counts against your buffer and Keep Rate live.</p>
+
+        <div id="habit-list" class="habit-list"></div>
+
+        <!-- Custom weakness entry -->
+        <div class="input-grid" style="margin-bottom: 14px;">
+          <div class="input-group">
+            <label for="custom-habit-name">Other weakness (optional)</label>
+            <input id="custom-habit-name" type="text" placeholder="e.g. Scratchers, shoes..." />
+          </div>
+          <div class="input-group">
+            <label for="custom-habit-amt">Monthly est. ($)</label>
+            <input id="custom-habit-amt" type="number" min="0" step="5" value="0" />
+          </div>
+        </div>
+
+        <!-- STOP! BEFORE YOU SPEND / GAMBLING & IMPULSE REALITY CHECK -->
+        <div style="border-top: 1px solid var(--border); padding-top: 12px;">
+          <div class="section-title" style="margin-bottom: 8px;">
+            <span style="color: var(--amber);">Pause &amp; Check Before You Spend</span>
+          </div>
+          <p class="muted" style="margin-bottom: 8px;">About to go gambling, order late-night food, or make an impulse buy? Punch in what you're about to spend:</p>
+          <div class="input-grid" style="margin-bottom: 8px;">
+            <div class="input-group">
+              <label for="temp-amt-input">Amount I'm tempted to spend ($)</label>
+              <input id="temp-amt-input" type="number" min="0" step="5" value="100" />
+            </div>
+            <div class="input-group">
+              <label for="temp-cat-select">What is it for?</label>
+              <select id="temp-cat-select">
+                <option value="Casino / Gambling">Casino / Gambling</option>
+                <option value="Late-Night Delivery / Fast Food">Late-Night Food</option>
+                <option value="Impulse Online Shopping">Impulse Shopping</option>
+                <option value="Vapes / Smoke Shop / Drinks">Vapes / Drinks</option>
+                <option value="Other Habit">Other Habit</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="reality-box" class="reality-box"></div>
+        </div>
+      </div>
+
+      <!-- Income input -->
+      <div class="card">
+        <div class="section-title">
+          <span>Monthly take-home pay</span>
+          <span class="muted">Real net check</span>
+        </div>
+        <div class="input-group">
+          <input id="income-input" type="number" min="0" step="50" value="2417" />
+        </div>
+        <p class="muted" style="margin-top: 6px;">Based on your real $557.86/wk net pay (after taxes &amp; $164.07/wk child support). Updates live as you slide.</p>
+      </div>
+
+      <!-- Breakdown -->
+      <div class="card">
+        <div class="section-title">Expense breakdown</div>
+        <div id="breakdown-bar" class="bar-track"></div>
+        <div id="breakdown-legend" class="legend"></div>
+      </div>
+
+      <div id="categories-container"></div>
+    </section>
+
+    <!-- AI COACH TAB -->
+    <section id="tab-coach" class="tab-panel">
+      <div class="card">
+        <div class="section-title">
+          <span>AI Money Coach</span>
+          <span class="pill">No-BS Mode</span>
+        </div>
+        <div id="chat-box" class="chat-box">
+          <div class="msg coach">
+            I'm hooked into your live paycheck numbers, your Behind on Rent tracker, and your Habit Spending leaks. Ask me before you spend—takeout, casino, late-night order, whatever—and I'll give you the straight math.
+          </div>
+        </div>
+        <div class="quick-chips">
+          <button class="chip" type="button" data-q="Can I afford $28 DoorDash tonight?">$28 DoorDash?</button>
+          <button class="chip" type="button" data-q="Thinking about putting $100 in the casino">$100 Casino?</button>
+          <button class="chip" type="button" data-q="How fast can I get caught up on rent?">Rent catch-up?</button>
+          <button class="chip" type="button" data-q="Show me my habit spending leaks">My habit leaks?</button>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" placeholder="Ask: Can I afford $40 for..." />
+          <button type="submit">Ask</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- NO-BS TIPS TAB -->
+    <section id="tab-tips" class="tab-panel">
+      <div class="card">
+        <div class="section-title">No-BS Survival Tips</div>
+        <div class="tip-item">
+          <strong>1. Protect Rent &amp; Commute First</strong>
+          When you're behind on rent, every extra dollar from your weekly check needs a job before Friday night hits. Keep gas and groceries covered so you can get to work.
+        </div>
+        <div class="tip-item">
+          <strong>2. Use the Pause Check Before Leaving the House</strong>
+          Before heading to the casino or hitting "Confirm Order" late at night, punch the dollar amount into the Habit Spending Reality Check. Seeing how many extra weeks it adds to your rent debt kills impulse fast.
+        </div>
+        <div class="tip-item">
+          <strong>3. Small Weekly Wins Stack Up</strong>
+          Trimming just $15/week from fast food &amp; coffee frees up $65/month—real money straight toward your rent balance or emergency buffer.
+        </div>
+        <div class="tip-item">
+          <strong>4. Talk to Your Landlord Early</strong>
+          Showing a concrete weekly catch-up number ("I'm sending $X every Friday until caught up") beats radio silence every single time.
+        </div>
+      </div>
+    </section>
+
+    <!-- PRIVACY TAB -->
+    <section id="tab-privacy" class="tab-panel">
+      <div class="card">
+        <div class="section-title">Privacy &amp; Data Policy</div>
+        <p class="muted" style="margin-bottom: 10px;">
+          <strong style="color: var(--text);">Local-First Storage:</strong> Your paycheck numbers, expense sliders, Habit Spending checklist, and Behind on Rent catch-up plan are saved directly on your device using browser storage. No bank account linking is required.
+        </p>
+        <p class="muted" style="margin-bottom: 10px;">
+          <strong style="color: var(--text);">No Selling Data:</strong> Payday Vault does not sell or share your personal budget entries with advertisers or third-party data brokers.
+        </p>
+        <p class="muted">
+          <strong style="color: var(--text);">Disclaimer:</strong> Payday Vault is for personal budgeting and educational purposes only. It is not licensed financial, tax, or legal advice.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="budget" type="button"><span>💰</span>Budget</button>
+    <button class="nav-btn" data-tab="coach" type="button"><span>🤖</span>AI Coach</button>
+    <button class="nav-btn" data-tab="tips" type="button"><span>⚡</span>No-BS Tips</button>
+    <button class="nav-btn" data-tab="privacy" type="button"><span>🛡️</span>Privacy</button>
+  </nav>
+
+  <script>
+    const defaultCategories = [
+      {
+        key: "housing", label: "Housing & Utilities", color: "#38bdf8", open: true,
+        fields: [
+          { key: "rent", label: "Monthly Rent", value: 965, min: 0, max: 1500, step: 25 },
+          { key: "utilities", label: "Utilities & Electric", value: 100, min: 0, max: 300, step: 10 }
+        ]
+      },
+      {
+        key: "food", label: "Food & Daily Essentials", color: "#34d399", open: true,
+        fields: [
+          { key: "groceries", label: "Groceries", value: 250, min: 0, max: 600, step: 25 },
+          { key: "takeout", label: "Fast Food & Coffee", value: 75, min: 0, max: 300, step: 10 }
+        ]
+      },
+      {
+        key: "transport", label: "Car & Commute", color: "#fbbf24", open: false,
+        fields: [
+          { key: "gas", label: "Gas & Commute", value: 140, min: 0, max: 400, step: 10 },
+          { key: "upkeep", label: "Basic Car Upkeep", value: 50, min: 0, max: 250, step: 10 }
+        ]
+      },
+      {
+        key: "basics", label: "Phone & Bills", color: "#f87171", open: false,
+        fields: [
+          { key: "phone", label: "Phone Plan", value: 50, min: 0, max: 150, step: 5 },
+          { key: "misc", label: "Household Basics", value: 50, min: 0, max: 200, step: 10 }
+        ]
+      }
+    ];
+
+    const defaultHabits = [
+      { key: "delivery", label: "DoorDash / Late-Night Delivery", checked: false, amount: 80 },
+      { key: "coffee", label: "Coffee Runs & Energy Drinks", checked: false, amount: 45 },
+      { key: "gambling", label: "Casino / Slots / Sports Betting", checked: false, amount: 100 },
+      { key: "vapes", label: "Vapes / Smoke Shop / Alcohol", checked: false, amount: 60 },
+      { key: "shopping", label: "Impulse Amazon / Late-Night Shopping", checked: false, amount: 50 },
+      { key: "subs", label: "Forgotten Subscriptions & Apps", checked: false, amount: 25 }
+    ];
+
+    let state = {
+      income: 2417,
+      categories: defaultCategories,
+      catchupActive: true,
+      pastDue: 965,
+      paidSoFar: 0,
+      weeklyExtra: 100,
+      habitDrawerOpen: false,
+      habits: defaultHabits,
+      customHabitName: "",
+      customHabitAmt: 0,
+      tempAmt: 100,
+      tempCat: "Casino / Gambling"
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem("payday_vault_v4"));
+      if (saved && saved.categories) state = { ...state, ...saved };
+    } catch (e) {}
+
+    function save() {
+      localStorage.setItem("payday_vault_v4", JSON.stringify(state));
+    }
+
+    function fmt(n) {
+      const sign = n < 0 ? "-" : "";
+      return sign + "$" + Math.round(Math.abs(n)).toLocaleString();
+    }
+
+    function getHabitTotal() {
+      const listSum = state.habits.reduce((a, h) => a + (h.checked ? Number(h.amount) || 0 : 0), 0);
+      return listSum + (Number(state.customHabitAmt) || 0);
+    }
+
+    function getTotals() {
+      let coreExpenses = 0;
+      const catTotals = state.categories.map(c => {
+        const sum = c.fields.reduce((a, f) => a + Number(f.value), 0);
+        coreExpenses += sum;
+        return { key: c.key, label: c.label, color: c.color, sum };
+      });
+      const habitTotal = getHabitTotal();
+      if (habitTotal > 0) {
+        catTotals.push({ key: "habits", label: "Habit Spending Leaks", color: "#f43f5e", sum: habitTotal });
+      }
+      const totalExpenses = coreExpenses + habitTotal;
+      const leftover = state.income - totalExpenses;
+      const keepRate = state.income > 0 ? (leftover / state.income) * 100 : 0;
+      return { totalExpenses, coreExpenses, habitTotal, catTotals, leftover, keepRate };
+    }
+
+    function renderRealityCheck(leftover, keepRate) {
+      const amt = Math.max(0, Number(state.tempAmt) || 0);
+      const remainingRent = Math.max(0, state.pastDue - state.paidSoFar);
+      const newLeftover = leftover - amt;
+      const newKeepRate = state.income > 0 ? (newLeftover / state.income) * 100 : 0;
+      const rentPct = remainingRent > 0 ? Math.min(100, Math.round((amt / remainingRent) * 100)) : 0;
+      const wksDelayed = state.weeklyExtra > 0 ? (amt / state.weeklyExtra).toFixed(1) : null;
+      const gasWeeks = (amt / 35).toFixed(1);
+      const groceryDays = Math.round(amt / 12);
+
+      const box = document.getElementById("reality-box");
+      if (amt <= 0) {
+        box.innerHTML = `<div class="muted">Enter a dollar amount above to see what it really costs your paycheck and rent payoff.</div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="reality-title">If you spend ${fmt(amt)} on ${state.tempCat}:</div>
+        <div class="reality-metrics">
+          <div class="rm-card">
+            <div class="rm-label">Monthly Buffer Drops To</div>
+            <div class="rm-val ${newLeftover < 0 ? 'red' : 'amber'}">${fmt(newLeftover)}</div>
+          </div>
+          <div class="rm-card">
+            <div class="rm-label">Keep Rate Drops To</div>
+            <div class="rm-val ${newKeepRate < 10 ? 'red' : 'amber'}">${newKeepRate.toFixed(1)}%</div>
+          </div>
+        </div>
+        <ul class="instead-list">
+          ${remainingRent > 0
+            ? `<li><strong>Rent impact:</strong> That ${fmt(amt)} could knock out <strong>${rentPct}%</strong> of your past-due rent${wksDelayed ? `—spending it sets your payoff back by <strong>${wksDelayed} ${wksDelayed == 1 ? 'week' : 'weeks'}</strong>.` : '.'}</li>`
+            : `<li><strong>Buffer impact:</strong> You're caught up on rent, so keeping that ${fmt(amt)} protects your cushion.</li>`}
+          <li><strong>Gas &amp; commute:</strong> Roughly <strong>${gasWeeks} ${gasWeeks == 1 ? 'week' : 'weeks'}</strong> of gas to get to work.</li>
+          <li><strong>Groceries:</strong> About <strong>${groceryDays} days</strong> of home-cooked food.</li>
+        </ul>
+      `;
+    }
+
+    function render() {
+      const { totalExpenses, habitTotal, catTotals, leftover, keepRate } = getTotals();
+
+      const heroEl = document.getElementById("hero-leftover");
+      heroEl.textContent = fmt(leftover);
+      heroEl.classList.toggle("neg", leftover < 0);
+      document.getElementById("stat-expenses").textContent = fmt(totalExpenses);
+      document.getElementById("stat-keeprate").textContent = keepRate.toFixed(1) + "%";
+
+      // Catch-up section
+      const body = document.getElementById("catchup-body");
+      const toggle = document.getElementById("catchup-toggle");
+      body.style.display = state.catchupActive ? "block" : "none";
+      toggle.textContent = state.catchupActive ? "Active" : "Hidden";
+      toggle.classList.toggle("active", state.catchupActive);
+
+      const remaining = Math.max(0, state.pastDue - state.paidSoFar);
+      const pct = state.pastDue > 0 ? Math.min(100, (state.paidSoFar / state.pastDue) * 100) : 100;
+      document.getElementById("catchup-bar").style.width = pct + "%";
+      document.getElementById("weekly-extra-val").textContent = "$" + state.weeklyExtra + "/wk";
+
+      const monthlyExtra = state.weeklyExtra * 4.333;
+      const leftoverAfterCatchup = leftover - monthlyExtra;
+      const weeksToGo = state.weeklyExtra > 0 ? Math.ceil(remaining / state.weeklyExtra) : null;
+
+      let msg = "";
+      if (remaining <= 0) {
+        msg = `<strong>All caught up!</strong> Your past-due rent balance is $0.`;
+      } else if (state.weeklyExtra <= 0) {
+        msg = `You still owe <strong>${fmt(remaining)}</strong>. Slide your extra weekly payment up to calculate your payoff date.`;
+      } else {
+        msg = `Remaining: <strong>${fmt(remaining)}</strong> &bull; At <strong>$${state.weeklyExtra}/wk</strong> (${fmt(monthlyExtra)}/mo), you're caught up in <strong>${weeksToGo} ${weeksToGo === 1 ? "week" : "weeks"}</strong>.`;
+        if (leftoverAfterCatchup < 0) {
+          msg += `<br><span class="warn">Heads up: that puts your monthly buffer at ${fmt(leftoverAfterCatchup)}. Trim a slider or habit leak.</span>`;
+        } else {
+          msg += `<br>Remaining buffer after rent catch-up: <strong>${fmt(leftoverAfterCatchup)}/mo</strong>.`;
+        }
+      }
+      document.getElementById("catchup-summary").innerHTML = msg;
+
+      // Habit drawer & button state
+      const drawer = document.getElementById("habit-drawer");
+      drawer.classList.toggle("open", state.habitDrawerOpen);
+      document.getElementById("habit-chevron").textContent = state.habitDrawerOpen ? "▲" : "▼";
+      document.getElementById("habit-total-badge").textContent = fmt(habitTotal) + "/mo";
+      document.getElementById("habit-btn-sub").textContent =
+        habitTotal > 0
+          ? `Active habit leaks: ${fmt(habitTotal)}/mo • Tap to edit or run a Reality Check`
+          : `Tap to log a habit leak or test a gambling / late-night spend`;
+
+      const habitListEl = document.getElementById("habit-list");
+      habitListEl.innerHTML = "";
+      state.habits.forEach((h, hi) => {
+        const row = document.createElement("div");
+        row.className = "habit-item";
+        const lbl = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = h.checked;
+        cb.onchange = e => {
+          state.habits[hi].checked = e.target.checked;
+          save();
+          render();
+        };
+        const txt = document.createElement("span");
+        txt.textContent = h.label;
+        lbl.appendChild(cb);
+        lbl.appendChild(txt);
+
+        const num = document.createElement("input");
+        num.type = "number";
+        num.min = 0; num.step = 5; num.value = h.amount;
+        num.oninput = e => {
+          state.habits[hi].amount = Math.max(0, Number(e.target.value) || 0);
+          save();
+          render();
+        };
+        row.appendChild(lbl);
+        row.appendChild(num);
+        habitListEl.appendChild(row);
+      });
+
+      renderRealityCheck(leftover, keepRate);
+
+      // Breakdown bar
+      const bar = document.getElementById("breakdown-bar");
+      const legend = document.getElementById("breakdown-legend");
+      bar.innerHTML = "";
+      legend.innerHTML = "";
+      const denom = Math.max(totalExpenses, 1);
+      catTotals.forEach(ct => {
+        const seg = document.createElement("div");
+        seg.style.width = (ct.sum / denom) * 100 + "%";
+        seg.style.background = ct.color;
+        bar.appendChild(seg);
+        legend.innerHTML += `<div class="legend-item"><span class="dot" style="background:${ct.color}"></span>${ct.label}: ${fmt(ct.sum)}</div>`;
+      });
+
+      // Categories
+      const container = document.getElementById("categories-container");
+      container.innerHTML = "";
+      state.categories.forEach((cat, ci) => {
+        const ctSum = cat.fields.reduce((a, f) => a + Number(f.value), 0);
+        const card = document.createElement("div");
+        card.className = "cat-card" + (cat.open ? " open" : "");
+        const header = document.createElement("div");
+        header.className = "cat-header";
+        header.innerHTML = `<div class="cat-name"><span class="dot" style="background:${cat.color}"></span>${cat.label}</div><div class="cat-total">${fmt(ctSum)}</div>`;
+        header.onclick = () => {
+          state.categories[ci].open = !state.categories[ci].open;
+          save();
+          render();
+        };
+        const cbody = document.createElement("div");
+        cbody.className = "cat-body";
+        cat.fields.forEach((f, fi) => {
+          const row = document.createElement("div");
+          row.className = "slider-row";
+          row.innerHTML = `<div class="slider-top"><span>${f.label}</span><span id="val-${ci}-${fi}">${fmt(f.value)}</span></div>`;
+          const inp = document.createElement("input");
+          inp.type = "range";
+          inp.min = f.min; inp.max = f.max; inp.step = f.step; inp.value = f.value;
+          inp.oninput = (e) => {
+            state.categories[ci].fields[fi].value = Number(e.target.value);
+            save();
+            render();
+          };
+          row.appendChild(inp);
+          cbody.appendChild(row);
+        });
+        card.appendChild(header);
+        card.appendChild(cbody);
+        container.appendChild(card);
+      });
+    }
+
+    // Bind static inputs
+    const incomeInp = document.getElementById("income-input");
+    incomeInp.value = state.income;
+    incomeInp.oninput = e => { state.income = Number(e.target.value) || 0; save(); render(); };
+
+    const pastDueInp = document.getElementById("past-due-input");
+    pastDueInp.value = state.pastDue;
+    pastDueInp.oninput = e => { state.pastDue = Math.max(0, Number(e.target.value) || 0); save(); render(); };
+
+    const paidInp = document.getElementById("paid-so-far-input");
+    paidInp.value = state.paidSoFar;
+    paidInp.oninput = e => { state.paidSoFar = Math.max(0, Number(e.target.value) || 0); save(); render(); };
+
+    const weeklySlider = document.getElementById("weekly-extra-slider");
+    weeklySlider.value = state.weeklyExtra;
+    weeklySlider.oninput = e => { state.weeklyExtra = Number(e.target.value) || 0; save(); render(); };
+
+    document.getElementById("catchup-toggle").onclick = () => {
+      state.catchupActive = !state.catchupActive;
+      save();
+      render();
+    };
+
+    document.getElementById("habit-open-btn").onclick = () => {
+      state.habitDrawerOpen = !state.habitDrawerOpen;
+      save();
+      render();
+    };
+
+    const customNameInp = document.getElementById("custom-habit-name");
+    customNameInp.value = state.customHabitName;
+    customNameInp.oninput = e => { state.customHabitName = e.target.value; save(); };
+
+    const customAmtInp = document.getElementById("custom-habit-amt");
+    customAmtInp.value = state.customHabitAmt;
+    customAmtInp.oninput = e => { state.customHabitAmt = Math.max(0, Number(e.target.value) || 0); save(); render(); };
+
+    const tempAmtInp = document.getElementById("temp-amt-input");
+    tempAmtInp.value = state.tempAmt;
+    tempAmtInp.oninput = e => { state.tempAmt = Math.max(0, Number(e.target.value) || 0); save(); render(); };
+
+    const tempCatSel = document.getElementById("temp-cat-select");
+    tempCatSel.value = state.tempCat;
+    tempCatSel.onchange = e => { state.tempCat = e.target.value; save(); render(); };
+
+    // Tabs
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    // AI Coach
+    function coachReply(text) {
+      const { leftover, keepRate, habitTotal } = getTotals();
+      const remainingRent = Math.max(0, state.pastDue - state.paidSoFar);
+      const q = text.toLowerCase();
+      const amtMatch = q.match(/\$?(\d+(?:\.\d{1,2})?)/);
+      const amt = amtMatch ? Number(amtMatch[1]) : 0;
+
+      if (q.includes("leak") || q.includes("habit")) {
+        if (habitTotal <= 0) return `You haven't checked off any habit leaks yet. Open the Habit Spending button on the Budget tab and be honest about what drains your check.`;
+        return `You're currently logging ${fmt(habitTotal)}/mo in habit leaks. Cutting just half of that puts ${fmt(habitTotal / 2)}/mo straight back toward rent or your buffer.`;
+      }
+      if (q.includes("rent") || q.includes("caught up")) {
+        if (remainingRent <= 0) return `You're already caught up on rent with ${fmt(leftover)}/mo leftover (${keepRate.toFixed(1)}% Keep Rate). Lock that buffer in.`;
+        const wks = state.weeklyExtra > 0 ? Math.ceil(remainingRent / state.weeklyExtra) : "N/A";
+        return `You owe ${fmt(remainingRent)} in past-due rent. At $${state.weeklyExtra}/wk extra, you clear it in ${wks} weeks. Don't let takeout or late-night spending bump that date back.`;
+      }
+      if (q.includes("payday")) {
+        const weeklySafe = Math.max(0, (leftover - state.weeklyExtra * 4.333) / 4.333);
+        return `Payday Check-In: Net income is ${fmt(state.income)}/mo, buffer is ${fmt(leftover)}/mo. After setting aside $${state.weeklyExtra}/wk for rent catch-up, your safe weekly extra is about ${fmt(weeklySafe)}.`;
+      }
+      if (amt > 0 && (q.includes("casino") || q.includes("gambl") || q.includes("bet") || q.includes("slot"))) {
+        const wks = state.weeklyExtra > 0 ? (amt / state.weeklyExtra).toFixed(1) : "extra";
+        return `Real talk: dropping $${amt} when you're at a ${keepRate.toFixed(1)}% Keep Rate and owe ${fmt(remainingRent)} in back rent sets your payoff back by ${wks} weeks. Put that $${amt} straight toward rent instead.`;
+      }
+      if (amt > 0) {
+        const after = leftover - amt;
+        if (after < 0) return `Pass on the $${amt}. That pushes your monthly buffer into the red (${fmt(after)}). Eat what you have at home or hold off until next check.`;
+        return `You technically have room for $${amt} (buffer drops to ${fmt(after)}/mo), but if you're still knocking out ${fmt(remainingRent)} in back rent, ask if it's worth delaying your payoff.`;
+      }
+      return `Your leftover buffer is ${fmt(leftover)}/mo (${keepRate.toFixed(1)}% Keep Rate), habit leaks are ${fmt(habitTotal)}/mo, and back rent owed is ${fmt(remainingRent)}. Drop a dollar amount you're thinking about spending and I'll run the math.`;
+    }
+
+    function addMsg(txt, who) {
+      const box = document.getElementById("chat-box");
+      const div = document.createElement("div");
+      div.className = "msg " + who;
+      div.textContent = txt;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.getElementById("chat-form").onsubmit = e => {
+      e.preventDefault();
+      const inp = document.getElementById("chat-input");
+      const txt = inp.value.trim();
+      if (!txt) return;
+      addMsg(txt, "user");
+      inp.value = "";
+      setTimeout(() => addMsg(coachReply(txt), "coach"), 250);
+    };
+
+    document.querySelectorAll(".chip").forEach(ch => {
+      ch.onclick = () => {
+        const q = ch.dataset.q;
+        addMsg(q, "user");
+        setTimeout(() => addMsg(coachReply(q), "coach"), 200);
+      };
+    });
+
+    render();
+  </script>
+</body>
+</html>
