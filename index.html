@@ -304,6 +304,53 @@
           <div id="catchup-summary" class="catchup-summary"></div>
         </div>
       </div>
+      
+<!-- Built-in Back Rent Calculator -->
+<div class="rent-calc-toggle">
+  <button type="button" id="toggleRentCalcBtn" class="calc-toggle-btn">
+    + Need to do math? Open Calculator
+  </button>
+</div>
+<div id="rentCalcBox" class="rent-calc-box" style="display: none;">
+  <div class="calc-header">
+    <span>Rent Math Helper</span>
+    <span class="calc-hint">e.g. 965 + 150 - 200</span>
+  </div>
+  <input
+    type="text"
+    id="rentCalcDisplay"
+    class="calc-display"
+    placeholder="0"
+    inputmode="decimal"
+    readonly
+  />
+  <div class="calc-grid">
+    <button type="button" class="calc-btn" data-val="7">7</button>
+    <button type="button" class="calc-btn" data-val="8">8</button>
+    <button type="button" class="calc-btn" data-val="9">9</button>
+    <button type="button" class="calc-btn op" data-val="/">÷</button>
+
+    <button type="button" class="calc-btn" data-val="4">4</button>
+    <button type="button" class="calc-btn" data-val="5">5</button>
+    <button type="button" class="calc-btn" data-val="6">6</button>
+    <button type="button" class="calc-btn op" data-val="*">×</button>
+
+    <button type="button" class="calc-btn" data-val="1">1</button>
+    <button type="button" class="calc-btn" data-val="2">2</button>
+    <button type="button" class="calc-btn" data-val="3">3</button>
+    <button type="button" class="calc-btn op" data-val="-">−</button>
+
+    <button type="button" class="calc-btn" data-val="0">0</button>
+    <button type="button" class="calc-btn" data-val=".">.</button>
+    <button type="button" class="calc-btn clear" data-action="clear">C</button>
+    <button type="button" class="calc-btn op" data-val="+">+</button>
+
+    <button type="button" class="calc-btn eq" data-action="equals">=</button>
+    <button type="button" class="calc-btn use-total" data-action="apply">
+      Use Total
+    </button>
+  </div>
+</div>
 
       <!-- ONE-TAP HABIT SPENDING / REALITY CHECK BUTTON -->
       <button id="habit-open-btn" class="habit-trigger-btn" type="button">
@@ -839,6 +886,64 @@
     });
 
     render();
+    (function () {
+  const toggleBtn = document.getElementById("toggleRentCalcBtn");
+  const calcBox = document.getElementById("rentCalcBox");
+  const display = document.getElementById("rentCalcDisplay");
+  if (!toggleBtn || !calcBox || !display) return;
+
+  toggleBtn.addEventListener("click", () => {
+    const isHidden = calcBox.style.display === "none";
+    calcBox.style.display = isHidden ? "block" : "none";
+    toggleBtn.textContent = isHidden
+      ? "− Hide Calculator"
+      : "+ Need to do math? Open Calculator";
+  });
+
+  function calculate() {
+    const expr = display.value.replace(/[^0-9+\-*/.]/g, "");
+    if (!expr) return 0;
+    try {
+      const result = Function(`"use strict"; return (${expr})`)();
+      if (isFinite(result)) {
+        const rounded = Math.round(result * 100) / 100;
+        display.value = String(rounded);
+        return rounded;
+      }
+    } catch {
+      display.value = "Error";
+    }
+    return null;
+  }
+
+  calcBox.querySelectorAll(".calc-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = btn.dataset.val;
+      const action = btn.dataset.action;
+
+      if (action === "clear") {
+        display.value = "";
+      } else if (action === "equals") {
+        calculate();
+      } else if (action === "apply") {
+        const total = calculate();
+        if (total !== null) {
+          const target = document.getElementById("backRent");
+          if (target) {
+            target.value = total;
+            target.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          calcBox.style.display = "none";
+          toggleBtn.textContent = "+ Need to do math? Open Calculator";
+        }
+      } else if (val) {
+        if (display.value === "Error") display.value = "";
+        display.value += val;
+      }
+    });
+  });
+})();
+
   </script>
 </body>
 </html>
