@@ -928,7 +928,7 @@
       } else if (action === "apply") {
         const total = calculate();
         if (total !== null) {
-          const target = document.getElementById("backRent");
+          const target = document.getElementById("past-due-input");
           if (target) {
             target.value = total;
             target.dispatchEvent(new Event("input", { bubbles: true }));
